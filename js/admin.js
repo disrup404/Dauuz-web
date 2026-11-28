@@ -1,9 +1,6 @@
-document.addEventListener("DOMContentLoaded", async () => {
-
-  console.log("DASHBOARD JS LOADED");
-
-  const supabaseUrl = 'https://ydeczzyvfgwwmfornfef.supabase.co';
-const supabaseKey = "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6InlkZWN6enl2Zmd3d21mb3JuZmVmIiwicm9sZSI6ImFub24iLCJpYXQiOjE3Njc5Njc1ODksImV4cCI6MjA4MzU0MzU4OX0.IBNkcqDJtQSurdKaic94iRrc4NYnO8m1e1bQzbkkstc";
+document.addEventListener("DOMContentLoaded", () => {
+  const supabaseUrl = "https://ydeczzyvfgwwmfornfef.supabase.co";
+  const supabaseKey = "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6InlkZWN6enl2Zmd3d21mb3JuZmVmIiwicm9sZSI6ImFub24iLCJpYXQiOjE3Njc5Njc1ODksImV4cCI6MjA4MzU0MzU4OX0.IBNkcqDJtQSurdKaic94iRrc4NYnO8m1e1bQzbkkstc";
   const supabase = window.supabase.createClient(supabaseUrl, supabaseKey);
 
   const loginBox = document.getElementById("login-box");
@@ -14,23 +11,73 @@ const supabaseKey = "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZS
   const loginBtn = document.getElementById("login-btn");
   const logoutBtn = document.getElementById("logout-btn");
 
-  if(localStorage.getItem("adminUser")) showDashboard();
+  let tasksContainer;
+
+  function ensureTasksContainer() {
+    if (!tasksContainer) {
+      tasksContainer = document.createElement("div");
+      tasksContainer.className = "tasks-container";
+      const section = dashboard.querySelector(".admin-data");
+      (section || dashboard).appendChild(tasksContainer);
+    }
+    return tasksContainer;
+  }
+
+  function setNotice(message, isError = false) {
+    let notice = document.getElementById("admin-data-notice");
+    if (!notice) {
+      notice = document.createElement("p");
+      notice.id = "admin-data-notice";
+      notice.setAttribute("role", "status");
+      notice.style.cssText = "padding:13px 15px;margin:18px 0;border:1px solid #65502f;border-radius:8px;color:#f0cc8c;background:#211c14;font-size:13px;line-height:1.6";
+      const section = dashboard.querySelector(".admin-data");
+      (section || dashboard).appendChild(notice);
+    }
+    notice.textContent = message;
+    notice.style.borderColor = isError ? "#8b4942" : "#65502f";
+    notice.style.color = isError ? "#ffc2bd" : "#f0cc8c";
+  }
+
+  function clearNotice() {
+    document.getElementById("admin-data-notice")?.remove();
+  }
+
+  function showDashboard() {
+    loginBox.classList.add("hidden");
+    dashboard.classList.remove("hidden");
+    ensureTasksContainer();
+    loadDashboardData();
+  }
 
   loginBtn.addEventListener("click", async () => {
     const username = usernameInput.value.trim();
-    const password = passwordInput.value.trim();
-    if(!username||!password){ loginError.textContent="Enter username & password"; return; }
+    const password = passwordInput.value;
+    if (!username || !password) {
+      loginError.textContent = "Enter username & password";
+      return;
+    }
 
-    const { data, error } = await supabase.from("admins")
-      .select("*")
-      .eq("username", username)
-      .eq("password", password)
-      .single();
+    loginBtn.disabled = true;
+    loginError.textContent = "";
+    try {
+      const { data, error } = await supabase.from("admins")
+        .select("username")
+        .eq("username", username)
+        .eq("password", password)
+        .maybeSingle();
 
-    if(error || !data){ loginError.textContent="Invalid credentials"; return; }
-
-    localStorage.setItem("adminUser", username);
-    showDashboard();
+      if (error) throw error;
+      if (!data) {
+        loginError.textContent = "Invalid credentials";
+        return;
+      }
+      localStorage.setItem("adminUser", username);
+      showDashboard();
+    } catch (error) {
+      loginError.textContent = "Admin sign-in failed: " + error.message;
+    } finally {
+      loginBtn.disabled = false;
+    }
   });
 
   logoutBtn.addEventListener("click", () => {
@@ -39,164 +86,192 @@ const supabaseKey = "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZS
     loginBox.classList.remove("hidden");
   });
 
-  async function showDashboard(){
-    loginBox.classList.add("hidden");
-    dashboard.classList.remove("hidden");
-    await loadMetrics();
-    await loadTasks();
-    animateCards();
-    animateTasks();
-  }
+  async function loadDashboardData() {
+    clearNotice();
+    const container = ensureTasksContainer();
+    container.textContent = "Loading contribution submissions…";
 
-  async function loadMetrics(){
-    let metricsContainer = document.querySelector(".metrics") || createMetricsContainer();
-    const [usersRes, ritualsRes, profilesRes, pendingRes] = await Promise.all([
-      supabase.from("profiles").select("id"),
-      supabase.from("daily_rituals").select("id"),
-      supabase.from("profiles").select("balance"),
-      supabase.from("tasks").select("id").eq("status","pending")
-    ]);
+    // Load the task queue independently. A metrics failure must never prevent
+    // pending submissions from being displayed.
+    const taskResult = await supabase.from("tasks")
+      .select("id,user_id,task_type,content,image_url,status,reward,created_at")
+      .order("created_at", { ascending: false });
 
-    const totalUsers = usersRes.data.length;
-    const ritualsCompleted = ritualsRes.data.length;
-    const totalDUZ = profilesRes.data.reduce((sum,u)=>sum+parseFloat(u.balance||0),0);
-    const pendingTasks = pendingRes.data.length;
-
-    metricsContainer.innerHTML = `
-      <div class="card"><h3>Total Users</h3><p>${totalUsers}</p></div>
-      <div class="card"><h3>Rituals Completed</h3><p>${ritualsCompleted}</p></div>
-      <div class="card"><h3>Total DUZ</h3><p>${totalDUZ.toFixed(3)}</p></div>
-      <div class="card"><h3>Pending Tasks</h3><p>${pendingTasks}</p></div>
-    `;
-  }
-
-  function createMetricsContainer(){
-    const div = document.createElement("div");
-    div.classList.add("metrics");
-    dashboard.insertBefore(div,dashboard.firstChild);
-    return div;
-  }
-
-  async function loadTasks(){
-    let tasksContainer = document.querySelector(".tasks-container");
-    if(!tasksContainer){
-      tasksContainer = document.createElement("div");
-      tasksContainer.classList.add("tasks-container");
-      dashboard.appendChild(tasksContainer);
+    if (taskResult.error) {
+      container.textContent = "";
+      setNotice("Could not load submissions: " + taskResult.error.message +
+        ". If this is a permission error, the Supabase tasks SELECT policy must allow the authorised admin role to read submissions.", true);
+    } else {
+      renderTaskTables(taskResult.data || []);
     }
-    tasksContainer.innerHTML="";
 
-    const { data,error } = await supabase.from("tasks").select("*").order("created_at",{ascending:false});
-    if(error) { tasksContainer.innerHTML="<p>Error loading tasks</p>"; return; }
-
-    const pending = data.filter(t=>t.status==="pending");
-    const approved = data.filter(t=>t.status==="approved");
-
-    // Pending table
-    const pendingWrapper = document.createElement("div");
-    pendingWrapper.classList.add("task-table-wrapper");
-    pendingWrapper.innerHTML="<h3>Pending Tasks</h3>";
-    const pendingTable = document.createElement("table");
-    pendingTable.innerHTML=`<thead><tr><th>User</th><th>Task</th><th>Content</th><th>Status</th><th>Approve</th><th>Delete</th></tr></thead><tbody></tbody>`;
-    const tbodyPending = pendingTable.querySelector("tbody");
-    pending.forEach(t=>{
-      const tr = document.createElement("tr");
-      tr.innerHTML=`<td>${t.user_id}</td><td>${t.task_type}</td><td>${t.content??t.image_url??''}</td><td>${t.status}</td><td><button class="approve-btn">Approve</button></td><td><button class="delete-btn">Delete</button></td>`;
-      tr.querySelector(".approve-btn").addEventListener("click",()=>approveTask(t.id));
-      tr.querySelector(".delete-btn").addEventListener("click",()=>deleteTask(t.id,tr));
-      tbodyPending.appendChild(tr);
-    });
-    pendingWrapper.appendChild(pendingTable);
-    tasksContainer.appendChild(pendingWrapper);
-
-    // Approved table
-    const approvedWrapper = document.createElement("div");
-    approvedWrapper.classList.add("task-table-wrapper");
-    approvedWrapper.innerHTML="<h3>Approved Tasks</h3>";
-    const approvedTable = document.createElement("table");
-    approvedTable.innerHTML=`<thead><tr><th>User</th><th>Task</th><th>Content</th><th>Status</th><th></th><th>Delete</th></tr></thead><tbody></tbody>`;
-    const tbodyApproved = approvedTable.querySelector("tbody");
-    approved.forEach(t=>{
-      const tr = document.createElement("tr");
-      tr.innerHTML=`<td>${t.user_id}</td><td>${t.task_type}</td><td>${t.content??t.image_url??''}</td><td>${t.status}</td><td></td><td><button class="delete-btn">Delete</button></td>`;
-      tr.querySelector(".delete-btn").addEventListener("click",()=>deleteTask(t.id,tr));
-      tbodyApproved.appendChild(tr);
-    });
-    approvedWrapper.appendChild(approvedTable);
-    tasksContainer.appendChild(approvedWrapper);
+    await loadMetrics(taskResult.error ? null : (taskResult.data || []));
+    await loadAnalytics();
   }
 
-  async function approveTask(taskId){
-    const { error } = await supabase.rpc('approve_task',{task_id:Number(taskId)});
-    if(error){ alert("Failed to approve task: "+error.message); return; }
-    await loadMetrics();
-    await loadTasks();
-    animateCards();
-    animateTasks();
-  }
+  function loadMetrics(tasks) {
+    let metrics = dashboard.querySelector(".metrics");
+    if (!metrics) {
+      metrics = document.createElement("div");
+      metrics.className = "metrics";
+      const welcome = dashboard.querySelector(".admin-welcome");
+      dashboard.insertBefore(metrics, welcome ? welcome.nextSibling : dashboard.firstChild);
+    }
 
-  async function deleteTask(taskId,row){
-    const { error } = await supabase.from("tasks").delete().eq("id",taskId);
-    if(error){ alert("Failed to delete"); return; }
-    row.remove();
-    await loadMetrics();
-    animateCards();
-    animateTasks();
-  }
+    const pendingCount = tasks ? tasks.filter(task => task.status === "pending").length : "—";
+    const approvedCount = tasks ? tasks.filter(task => task.status === "approved").length : "—";
+    metrics.replaceChildren();
 
-  // SCROLL IN ANIMATION
-  function animateCards(){
-    document.querySelectorAll('.card').forEach((el, i) => {
-      setTimeout(()=> el.style.opacity='1', i*100);
-      el.style.transform='scale(1)';
+    [
+      ["TOTAL SUBMISSIONS", tasks ? tasks.length : "Unavailable"],
+      ["PENDING REVIEW", pendingCount],
+      ["APPROVED", approvedCount]
+    ].forEach(([label, value]) => {
+      const card = document.createElement("article");
+      card.className = "card";
+      const heading = document.createElement("h3");
+      heading.textContent = label;
+      const number = document.createElement("p");
+      number.textContent = String(value);
+      card.append(heading, number);
+      metrics.appendChild(card);
     });
   }
 
-  function animateTasks(){
-    document.querySelectorAll('.task-table-wrapper').forEach((el,i)=>{
-      setTimeout(()=> el.style.opacity='1', i*150);
-      el.style.transform='scale(1)';
-    });
+  function readableContent(task) {
+    const raw = task.content ?? "";
+    if (typeof raw !== "string") return JSON.stringify(raw);
+    try {
+      const parsed = JSON.parse(raw);
+      if (parsed && typeof parsed === "object") {
+        return Object.entries(parsed)
+          .filter(([key, value]) => key !== "screenshot_url" && value != null && value !== "")
+          .map(([key, value]) => key.replaceAll("_", " ") + ": " + value)
+          .join(" | ");
+      }
+    } catch (_) {}
+    return raw || task.image_url || "—";
   }
 
+  function addCell(row, value) {
+    const cell = document.createElement("td");
+    cell.textContent = value == null || value === "" ? "—" : String(value);
+    row.appendChild(cell);
+    return cell;
+  }
 
+  function renderTaskTables(tasks) {
+    const container = ensureTasksContainer();
+    container.replaceChildren();
 
+    const pending = tasks.filter(task => task.status === "pending");
+    const approved = tasks.filter(task => task.status === "approved");
 
+    container.appendChild(buildTaskTable("Pending tasks", pending, true));
+    container.appendChild(buildTaskTable("Approved tasks", approved, false));
 
+    if (!pending.length) {
+      const empty = document.createElement("p");
+      empty.className = "admin-empty-state";
+      empty.textContent = "There are currently no pending submissions.";
+      container.insertBefore(empty, container.firstChild);
+    }
+  }
 
+  function buildTaskTable(title, tasks, canApprove) {
+    const wrapper = document.createElement("section");
+    wrapper.className = "task-table-wrapper";
+    const heading = document.createElement("h3");
+    heading.textContent = title + " (" + tasks.length + ")";
+    wrapper.appendChild(heading);
 
+    if (!tasks.length) {
+      const empty = document.createElement("p");
+      empty.textContent = "Nothing to show here yet.";
+      empty.style.cssText = "color:#929994;font-size:13px";
+      wrapper.appendChild(empty);
+      return wrapper;
+    }
 
+    const table = document.createElement("table");
+    const head = document.createElement("thead");
+    const headerRow = document.createElement("tr");
+    ["User ID", "Contribution", "Submission details", "Submitted", "Status", ...(canApprove ? ["Action"] : [])]
+      .forEach(label => {
+        const th = document.createElement("th");
+        th.textContent = label;
+        headerRow.appendChild(th);
+      });
+    head.appendChild(headerRow);
+    table.appendChild(head);
 
+    const body = document.createElement("tbody");
+    tasks.forEach(task => {
+      const row = document.createElement("tr");
+      addCell(row, task.user_id);
+      addCell(row, task.task_type);
+      const detailsCell = addCell(row, readableContent(task));
+      const screenshotUrl = (() => {
+        try { return JSON.parse(task.content || "{}").screenshot_url; } catch (_) { return task.image_url; }
+      })();
+      if (screenshotUrl) {
+        const link = document.createElement("a");
+        link.href = screenshotUrl;
+        link.target = "_blank";
+        link.rel = "noopener noreferrer";
+        link.textContent = " View screenshot";
+        link.style.color = "#d4a254";
+        detailsCell.appendChild(link);
+      }
+      addCell(row, task.created_at ? new Date(task.created_at).toLocaleString() : "—");
+      addCell(row, task.status);
 
+      if (canApprove) {
+        const actionCell = document.createElement("td");
+        const approve = document.createElement("button");
+        approve.className = "approve-btn";
+        approve.textContent = "Approve";
+        approve.addEventListener("click", () => approveTask(task.id, approve));
+        actionCell.appendChild(approve);
+        row.appendChild(actionCell);
+      }
+      body.appendChild(row);
+    });
+    table.appendChild(body);
+    wrapper.appendChild(table);
+    return wrapper;
+  }
 
+  async function approveTask(taskId, button) {
+    button.disabled = true;
+    button.textContent = "Approving…";
+    const { error } = await supabase.rpc("approve_task", { task_id: Number(taskId) });
+    if (error) {
+      alert("Failed to approve task: " + error.message);
+      button.disabled = false;
+      button.textContent = "Approve";
+      return;
+    }
+    await loadDashboardData();
+  }
 
   async function loadAnalytics() {
-  try {
-    
-    // Approved tasks today
-    const today = new Date().toISOString().split('T')[0];
-    const { count: approvedToday } = await supabase
-      .from('tasks')
-      .select('*', { count: 'exact', head: true })
-      .eq('status', 'approved')
-      .gte('approved_at', today);
-    
-    // New signups today
-    const { count: signupsToday } = await supabase
-      .from('profiles')
-      .select('*', { count: 'exact', head: true })
-      .gte('created_at', today);
-    
-    // Update the UI
-    document.getElementById('approved-today').textContent = approvedToday || 0;
-    document.getElementById('signups-today').textContent = signupsToday || 0;
-    
-  } catch (error) {
-    console.error('Error loading analytics:', error);
+    const today = new Date();
+    today.setHours(0, 0, 0, 0);
+    const start = today.toISOString();
+
+    const [approved, signups] = await Promise.all([
+      supabase.from("tasks").select("id", { count: "exact", head: true })
+        .eq("status", "approved").gte("approved_at", start),
+      supabase.from("profiles").select("id", { count: "exact", head: true })
+        .gte("created_at", start)
+    ]);
+
+    const approvedEl = document.getElementById("approved-today");
+    const signupsEl = document.getElementById("signups-today");
+    if (approvedEl) approvedEl.textContent = approved.error ? "—" : String(approved.count || 0);
+    if (signupsEl) signupsEl.textContent = signups.error ? "—" : String(signups.count || 0);
   }
-}
 
-// Call this when admin page loads
-loadAnalytics();
-
+  if (localStorage.getItem("adminUser")) showDashboard();
 });
