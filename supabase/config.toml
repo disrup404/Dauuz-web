@@ -1,0 +1,3 @@
+# Admin operations authenticate inside the function against the existing admins table.
+[functions.admin-tasks]
+verify_jwt = false
