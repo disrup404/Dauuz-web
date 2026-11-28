@@ -12,8 +12,16 @@ document.addEventListener("DOMContentLoaded", () => {
   const logoutBtn = document.getElementById("logout-btn");
 
   let currentPendingCount = 0;
+  let adminCredentials = null;
 
-  if (localStorage.getItem("adminUser")) showDashboard();
+  async function adminRequest(payload) {
+    const { data, error } = await supabase.functions.invoke("admin-tasks", {
+      body: { ...adminCredentials, ...payload }
+    });
+    if (error) throw new Error(data?.error || error.message || "Admin request failed.");
+    if (data?.error) throw new Error(data.error);
+    return data;
+  }
 
   loginBtn.addEventListener("click", async () => {
     const username = usernameInput.value.trim();
@@ -23,23 +31,25 @@ document.addEventListener("DOMContentLoaded", () => {
       return;
     }
 
-    const { data, error } = await supabase.from("admins")
-      .select("*")
-      .eq("username", username)
-      .eq("password", password)
-      .single();
-
-    if (error || !data) {
-      loginError.textContent = "Invalid credentials";
-      return;
+    adminCredentials = { username, password };
+    loginBtn.disabled = true;
+    loginError.textContent = "Verifying...";
+    try {
+      await adminRequest({ action: "list" });
+      loginError.textContent = "";
+      showDashboard();
+    } catch (error) {
+      adminCredentials = null;
+      loginError.textContent = error.message === "Invalid administrator credentials."
+        ? "Invalid credentials"
+        : error.message;
+    } finally {
+      loginBtn.disabled = false;
     }
-
-    localStorage.setItem("adminUser", username);
-    showDashboard();
   });
 
   logoutBtn.addEventListener("click", () => {
-    localStorage.removeItem("adminUser");
+    adminCredentials = null;
     dashboard.classList.add("hidden");
     loginBox.classList.remove("hidden");
   });
@@ -169,13 +179,11 @@ document.addEventListener("DOMContentLoaded", () => {
     const allTasks = [];
     const pageSize = 500;
     for (let offset = 0; ; offset += pageSize) {
-      const { data, error } = await supabase
-        .from("tasks")
-        .select("*")
-        .order("created_at", { ascending: false })
-        .range(offset, offset + pageSize - 1);
-
-      if (error) {
+      try {
+        const result = await adminRequest({ action: "list" });
+        allTasks.push(...(result.tasks || []));
+        break;
+      } catch (error) {
         const message = document.createElement("p");
         message.className = "task-load-error";
         message.textContent = "Could not load submitted tasks: " + error.message;
@@ -183,9 +191,6 @@ document.addEventListener("DOMContentLoaded", () => {
         console.error("Admin task query failed:", error);
         return { pendingCount: 0, totalCount: 0, error };
       }
-
-      allTasks.push(...(data || []));
-      if (!data || data.length < pageSize) break;
     }
 
     const pending = allTasks.filter(task => String(task.status || "").trim().toLowerCase() === "pending");
@@ -238,8 +243,9 @@ document.addEventListener("DOMContentLoaded", () => {
   }
 
   async function approveTask(taskId) {
-    const { error } = await supabase.rpc("approve_task", { task_id: Number(taskId) });
-    if (error) {
+    try {
+      await adminRequest({ action: "approve", taskId });
+    } catch (error) {
       alert("Failed to approve task: " + error.message);
       return;
     }
@@ -252,8 +258,9 @@ document.addEventListener("DOMContentLoaded", () => {
   }
 
   async function deleteTask(taskId, row) {
-    const { error } = await supabase.from("tasks").delete().eq("id", taskId);
-    if (error) {
+    try {
+      await adminRequest({ action: "delete", taskId });
+    } catch (error) {
       alert("Failed to delete task: " + error.message);
       return;
     }
