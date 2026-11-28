@@ -1,44 +1,5 @@
-<!DOCTYPE html>
-<html lang="en">
-<head>
-  <meta charset="UTF-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>Submit Feedback</title>
-  <link rel="stylesheet" href="styles/feedback.css">
-  <link rel="shortcut icon" href="icon.png" type="image/x-icon">
-</head>
-<body>
-  <header class="navbar">
-    <div class="logo"><img src="logo.png" alt="DUZ" ></div>
-    <button class="menu-btn" id="menu-btn"><span></span><span></span><span></span></button>
-    <nav class="nav-links" id="nav-links">
-      <a href="index.html">Home</a>
-      <a href="dashboard.html">Dashboard</a>
-      <a href="task.html">Earn DUZ</a>
-      <a href="leaderboard.html">Leaderboard</a>
-      <a href="login.html" id="logout-btn">Logout</a>
-    </nav>
-  </header>
-
-  <main class="dashboard">
-    <h1>Submit Your Feedback</h1>
-    <p>You can submit feedback once per week.</p>
-
-    <textarea id="feedback-text" rows="6" placeholder="Share your experience or thoughts..."></textarea>
-    <button id="feedback-submit">Submit Feedback</button>
-  </main>
-
-
-
-        <a href="how-it-works.html" class="floating-help-btn" title="How It Works">
-  ?
-</a>
-
-  <footer>
-    © 2026 DAUUZ : Built in public.
-  </footer>
-
-  <script src="https://unpkg.com/@supabase/supabase-js@2"></script>
-  <script src="js/feedback.js"></script>
-</body>
-</html>
+<!doctype html>
+<html lang="en"><head><meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Feedback | DAUUZ</title><link rel="stylesheet" href="styles/feedback.css"><link rel="icon" href="icon.png"></head><body>
+<header class="navbar"><a class="brand" href="index.html"><img src="logo.png" alt="DAUUZ"></a><button class="menu-btn" id="menu-btn" aria-label="Toggle navigation"><span></span><span></span><span></span></button><nav class="nav-links" id="nav-links"><a href="index.html">Home</a><a href="dashboard.html">Dashboard</a><a href="task.html">Earn DUZ</a><a href="leaderboard.html">Leaderboard</a><a href="login.html" id="logout-btn">Logout</a></nav></header>
+<main class="feedback-page"><section class="feedback-copy"><span class="eyebrow">THE COMMUNITY DESK · 02</span><h1>Help us make<br>DAUUZ <em>better.</em></h1><p>This platform grows with its community. Tell us what's working, what's confusing, or what you'd like to see next.</p><div class="feedback-points"><div><b>01</b><span>Be specific. Details help us act.</span></div><div><b>02</b><span>Be honest. Constructive feedback matters.</span></div><div><b>03</b><span>One submission every seven days.</span></div></div></section><section class="feedback-form-wrap"><div class="form-top"><span>YOUR VOICE</span><span class="status-dot">OPEN FOR FEEDBACK</span></div><h2>What's on your mind?</h2><p>Share an idea, report friction, or tell us about your experience.</p><label for="feedback-text">Your feedback</label><textarea id="feedback-text" rows="7" maxlength="3000" placeholder="I think DAUUZ could be better if…" required></textarea><div class="form-foot"><span>Keep it clear and respectful.</span><span>One submission / 7 days</span></div><button id="feedback-submit" type="button" class="button">Send feedback <span>→</span></button></section></main>
+<a href="how-it-works.html" class="floating-help-btn" title="How It Works">?</a><footer>© 2026 DAUUZ <span>Built in public.</span></footer><script src="https://unpkg.com/@supabase/supabase-js@2"></script><script src="js/feedback.js"></script></body></html>
