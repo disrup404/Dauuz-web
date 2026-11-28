@@ -93,20 +93,32 @@ document.addEventListener("DOMContentLoaded", () => {
 
     // Load the task queue independently. A metrics failure must never prevent
     // pending submissions from being displayed.
-    const taskResult = await supabase.from("tasks")
-      .select("id,user_id,task_type,content,image_url,status,reward,created_at")
-      .order("created_at", { ascending: false });
+    let tasks = null;
+    try {
+      // Select all columns: the live tasks schema may not include optional
+      // display fields such as image_url.
+      const taskResult = await supabase.from("tasks")
+        .select("*")
+        .order("created_at", { ascending: false });
 
-    if (taskResult.error) {
-      container.textContent = "";
-      setNotice("Could not load submissions: " + taskResult.error.message +
-        ". If this is a permission error, the Supabase tasks SELECT policy must allow the authorised admin role to read submissions.", true);
-    } else {
-      renderTaskTables(taskResult.data || []);
+      if (taskResult.error) {
+        container.textContent = "Submissions could not be loaded.";
+        setNotice("Could not load submissions: " + taskResult.error.message, true);
+      } else {
+        tasks = taskResult.data || [];
+        renderTaskTables(tasks);
+      }
+    } catch (error) {
+      container.textContent = "Submissions could not be loaded.";
+      setNotice("A connection error stopped the submissions from loading: " + (error?.message || String(error)), true);
     }
 
-    await loadMetrics(taskResult.error ? null : (taskResult.data || []));
-    await loadAnalytics();
+    try { loadMetrics(tasks); } catch (error) {
+      setNotice("Submissions loaded, but the summary could not be displayed: " + (error?.message || String(error)), true);
+    }
+    try { await loadAnalytics(); } catch (error) {
+      setNotice("Submissions loaded. Today's analytics could not be refreshed: " + (error?.message || String(error)), true);
+    }
   }
 
   function loadMetrics(tasks) {
