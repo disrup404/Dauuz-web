@@ -1,74 +1,11 @@
-<!DOCTYPE html>
-<html lang="en">
-<head>
-  <meta charset="UTF-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>Daily Reflection</title>
-  <link rel="stylesheet" href="styles/daily.css">
-  <link rel="shortcut icon" href="icon.png" type="image/x-icon" sizes="156x156">
-</head>
+<!doctype html>
+<html lang="en"><head><meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Daily Reset | DAUUZ</title><link rel="stylesheet" href="styles/daily.css"><link rel="icon" href="icon.png"></head>
 <body>
-  <header class="navbar">
-    <div class="logo"><img src="logo.png" alt="DUZ" ></div>
-    <button class="menu-btn" id="menu-btn"><span></span><span></span><span></span></button>
-    <nav class="nav-links" id="nav-links">
-      <a href="index.html">Home</a>
-      <a href="dashboard.html">Dashboard</a>
-      <a href="task.html">Task</a>
-      <a href="leaderboard.html">Leaderboard</a>
-      <a href="login.html" id="logout-btn">Logout</a>
-    </nav>
-  </header>
-  <main class="rituals-container">
-    <h1>🌿 Welness Routine</h1>
-    <p>Reflect, show gratitude, and spread kindness.</p>
-
-    <form id="rituals-form">
-      <div class="ritual-card">
-        <h2>Daily Reflection</h2>
-        <label>What stressed you today?</label>
-        <textarea id="stress" required></textarea>
-        <label>What helped?</label>
-        <textarea id="helped" required></textarea>
-        <label>What will you try tomorrow?</label>
-        <textarea id="tomorrow" required></textarea>
-      </div>
-
-      <div class="ritual-card">
-        <h2>Gratitude Checkpoint</h2>
-        <label>One thing you're grateful for:</label>
-        <textarea id="gratitude" required></textarea>
-      </div>
-
-      <div class="ritual-card">
-        <h2>Calm Challenge</h2>
-        <p>Complete a 2-minute grounding exercise.</p>
-        <button type="button" id="calm-btn">Start Timer</button>
-        <p id="calm-status"></p>
-      </div>
-
-      <div class="ritual-card">
-        <h2>Kindness Tracker</h2>
-        <label>Log one positive action done for someone else:</label>
-        <textarea id="kindness" required></textarea>
-      </div>
-
-      <button type="submit" class="submit-btn">Submit Rituals</button>
-    </form>
-
-    <p id="message"></p>
-  </main>
-
-        <a href="how-it-works.html" class="floating-help-btn" title="How It Works">
-  ?
-</a>
-
-  <footer>
-    © 2026 DAUUZ : Built in public.
-  </footer>
-
-
-  <script src="https://unpkg.com/@supabase/supabase-js@2"></script>
-  <script src="js/daily.js"></script>
-</body>
-</html>
+<header class="navbar"><a class="brand" href="index.html"><img src="logo.png" alt="DAUUZ"></a><button class="menu-btn" id="menu-btn" aria-label="Toggle navigation"><span></span><span></span><span></span></button><nav class="nav-links" id="nav-links"><a href="index.html">Home</a><a href="dashboard.html">Dashboard</a><a href="task.html">Earn DUZ</a><a href="leaderboard.html">Leaderboard</a><a href="login.html" id="logout-btn">Logout</a></nav></header>
+<main class="page-shell"><section class="intro"><span class="eyebrow">YOUR DAILY PAUSE · 01</span><h1>Make room<br>to <em>reset.</em></h1><p>A few honest minutes to check in with yourself, notice what matters, and carry something better into tomorrow.</p><div class="intro-meta"><span>✦ A quieter kind of progress</span><span>About 5 minutes + a 2-minute calm challenge</span></div></section>
+<form id="rituals-form" class="ritual-layout"><div class="ritual-main">
+<section class="ritual-card"><div class="card-heading"><span>01 / REFLECTION</span><span class="card-mark">✳</span></div><h2>Look back without judgement.</h2><label for="stress">What stressed you today?</label><textarea id="stress" required placeholder="Name what felt heavy…"></textarea><label for="helped">What helped you through it?</label><textarea id="helped" required placeholder="A person, a moment, a small win…"></textarea><label for="tomorrow">What will you try tomorrow?</label><textarea id="tomorrow" required placeholder="One small thing you can do differently…"></textarea></section>
+<section class="ritual-card"><div class="card-heading"><span>02 / GRATITUDE</span><span class="card-mark">✳</span></div><h2>Find one thing worth keeping.</h2><label for="gratitude">What is one thing you're grateful for today?</label><textarea id="gratitude" required placeholder="It doesn't have to be a big thing…"></textarea></section>
+<section class="ritual-card"><div class="card-heading"><span>03 / KINDNESS</span><span class="card-mark">✳</span></div><h2>Good travels further.</h2><label for="kindness">Log one positive action you did for someone.</label><textarea id="kindness" required placeholder="A small act still counts…"></textarea></section>
+</div><aside class="ritual-aside"><div class="calm-panel"><span class="eyebrow">04 / TAKE A BREATH</span><div class="orb">✳</div><h2>Pause the noise.</h2><p>Complete the two-minute grounding exercise before submitting today's reflection.</p><button type="button" id="calm-btn" class="button button-outline">Start 2-minute reset <span>↗</span></button><p id="calm-status" class="calm-status">Not started</p></div><div class="note-panel"><span>YOUR DAILY REMINDER</span><p>Progress isn't only what you earn. Sometimes it's what you take time to notice.</p></div><button type="submit" class="button button-primary submit-btn">Submit today's reflection <span>→</span></button><p id="message" class="form-message" aria-live="polite"></p></aside></form></main>
+<a href="how-it-works.html" class="floating-help-btn" title="How It Works">?</a><footer>© 2026 DAUUZ <span>Built in public.</span></footer><script src="https://unpkg.com/@supabase/supabase-js@2"></script><script src="js/daily.js"></script></body></html>
